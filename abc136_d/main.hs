@@ -1541,20 +1541,32 @@ main = do
       -- Lにいる要素はより右に行くことはない。逆もしかり
       -- Lにいるなら左のRの要素かその右。Rまで偶数回で到達するならRのマスで、そうじゃないならその右
       -- 累積和的な奴でiから一番近いL,Rの位置を取るか
-      lpos = listArray @UArray (1, n) $ L.scanr1 min $ zipWith (curry \(i, c) -> if c == 'L' then i else n) [1 :: Int ..] s
-      rpos = listArray @UArray (1, n) $ L.scanl1 max $ zipWith (curry \(i, c) -> if c == 'R' then i else 0) [1 :: Int ..] s
-      -- 第三引数が現在の文字。iからjまでが偶数なら違う文字になる
-      calcPos i leftPos 'L' = if even (i - leftPos) then leftPos else leftPos + 1
-      calcPos i rightPos 'R' = if even (rightPos - i) then rightPos else rightPos - 1
+      -- lpos = listArray @UArray (1, n) $ L.scanr1 min $ zipWith (curry \(i, c) -> if c == 'L' then i else n) [1 :: Int ..] s
+      -- rpos = listArray @UArray (1, n) $ L.scanl1 max $ zipWith (curry \(i, c) -> if c == 'R' then i else 0) [1 :: Int ..] s
+      -- -- 第三引数が現在の文字。iからjまでが偶数なら違う文字になる
+      -- calcPos i leftPos 'L' = if even (i - leftPos) then leftPos else leftPos + 1
+      -- calcPos i rightPos 'R' = if even (rightPos - i) then rightPos else rightPos - 1
+      -- ans =
+      --   accumArray @UArray (+) (0 :: Int) (1, n) $
+      --     [ (dist, 1)
+      --       | (i, c) <- zip [1 .. n] s,
+      --         let lp = lpos ! i
+      --             rp = rpos ! i
+      --             dist =
+      --               if c == 'L'
+      --                 then calcPos i rp 'L'
+      --                 else calcPos i lp 'R'
+      --     ]
+
+      chars = listArray @UArray (1, n) s
+      k = if even n then n else n + 1 -- n以上の偶数回移動を試行できればOK
+      move i = if chars ! i == 'L' then i - 1 else i + 1
+      dp = doubling @UArray (1, n) k move
       ans =
-        accumArray @UArray (+) (0 :: Int) (1, n) $
-          [ (dist, 1)
-            | (i, c) <- zip [1 .. n] s,
-              let lp = lpos ! i
-                  rp = rpos ! i
-                  dist =
-                    if c == 'L'
-                      then calcPos i rp 'L'
-                      else calcPos i lp 'R'
+        accumArray @UArray
+          (+)
+          (0 :: Int)
+          (1, n)
+          [ (doublingQuery dp k i, 1) | i <- [1 .. n]
           ]
   putStrLn $ unwords $ map show $ elems ans
