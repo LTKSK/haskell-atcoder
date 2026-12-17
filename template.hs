@@ -67,6 +67,9 @@ chars = filter (not . isSpace) . BS.unpack <$> BS.getLine
 toBinStr :: Int -> String
 toBinStr n = showIntAtBase 2 intToDigit n ""
 
+fromBinStr :: String -> Int
+fromBinStr = L.foldl' (\acc c -> 2 * acc + digitToInt c) 0
+
 -- 数字が複数行入った時
 intsN :: Int -> IO [Int]
 intsN n = map head <$> replicateM n ints
