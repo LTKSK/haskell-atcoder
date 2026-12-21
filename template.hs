@@ -689,42 +689,36 @@ dfs graph start = runST $ do
         -- 隣接ノードを探索
         forM_ (graph ! u) $ \v -> go visited v
 
-bfs ::
-  -- 隣接リストのグラフ
-  Array Int [Int] ->
-  -- start
-  Int ->
-  -- 頂点とそこへのstartからの距離
-  UArray Int Int
-bfs graph start = runST $ do
-  dist <- newArray (bounds graph) (-1) :: ST s (STUArray s Int Int)
-  -- スタート地点のコストは0
-  writeArray dist start 0
+-- 各遷移のコストは1。始点と neighbors が返す状態はすべて bnds 内に収める。
+bfsWith ::
+  Ix a =>
+  (a, a) -> -- 状態の範囲
+  (a -> [a]) -> -- 次に移動できる状態
+  [a] -> -- 始点（複数可）
+  UArray a Int -- 最短距離。未到達は -1
+bfsWith bnds neighbors starts = runSTUArray $ do
+  dist <- newArray bnds (-1)
+  forM_ starts $ \start -> writeArray dist start 0
 
-  -- queueは再帰で引き回すのでrefで持たない
-  go (Seq.singleton start) dist
-  freeze dist
-  where
-    go Seq.Empty dist = return ()
-    -- queueの先頭要素の抜き出し
-    go (u Seq.:<| queue) dist = do
-      -- 現在の距離を取得
-      d <- readArray dist u
-      -- 隣接頂点の処理。graphは隣接リストなので、(graph ! u)が隣接した頂点一覧になる
-      -- step dで現在の頂点に固定して、qと隣接頂点一覧を受けている
-      queue' <- foldM (step d) queue (graph ! u)
-      -- 更新したqueueを元に再帰
-      go queue' dist
-      where
-        step d q v = do
-          dv <- readArray dist v
-          -- 未訪問の頂点だったら、現在の距離+1で更新。その頂点をenqueueする
-          if dv == -1
-            then do
-              writeArray dist v (d + 1)
-              return (q Seq.|> v)
-            -- 訪問済みならそのまま
-            else return q
+  let go Seq.Empty = pure ()
+      go (cur Seq.:<| rest) = do
+        d <- readArray dist cur
+        queue <- foldM (step d) rest (neighbors cur)
+        go queue
+
+      step d queue next = do
+        v <- readArray dist next
+        if v /= -1
+          then pure queue
+          else do
+            writeArray dist next (d + 1)
+            pure (queue Seq.|> next)
+
+  go (Seq.fromList starts)
+  pure dist
+
+bfs :: Array Int [Int] -> Int -> UArray Int Int
+bfs graph start = bfsWith (bounds graph) (graph !) [start]
 
 buildGridGraphEdges h w =
   -- 右への辺
@@ -789,26 +783,7 @@ bfs01Grid grid start goal = minimum [dist ! (fst goal, snd goal, d) | d <- [U, D
 
 -- 上下左右の4方向。壁は '#'、未到達は -1。単一始点なら bfsGrid grid [start]
 bfsGrid :: UArray (Int, Int) Char -> [(Int, Int)] -> UArray (Int, Int) Int
-bfsGrid grid starts = runSTUArray $ do
-  dist <- newArray (bounds grid) (-1)
-  forM_ starts $ \start -> writeArray dist start 0
-
-  let go Seq.Empty = pure ()
-      go (cur Seq.:<| rest) = do
-        d <- readArray dist cur
-        queue <- foldM (step d) rest (neighbors cur)
-        go queue
-
-      step d queue next = do
-        v <- readArray dist next
-        if v /= -1
-          then pure queue
-          else do
-            writeArray dist next (d + 1)
-            pure (queue Seq.|> next)
-
-  go (Seq.fromList starts)
-  pure dist
+bfsGrid grid starts = bfsWith (bounds grid) neighbors starts
   where
     neighbors (r, c) =
       [ p

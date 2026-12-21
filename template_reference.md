@@ -188,6 +188,7 @@ DPやパスカルの三角形など「式の中で自然にmodしたい」とき
 | 関数 | いつ使う |
 |------|---------|
 | `dfs graph start` | 連結成分・到達可能性。訪問済み `UArray Int Bool` を返す |
+| `bfsWith bnds neighbors starts` | 各移動が1手の多始点BFS。範囲内の次の状態を列挙する関数を渡す。未到達は `-1` |
 | `bfs graph start` | **重みなし（=1）**の最短距離。距離配列を返す |
 | `bfs01 next bnds v0s` | 辺の重みが **0 か 1** の最短路（両端キュー） |
 | `bfs01Grid grid s g` | 方向転換コスト1のグリッド最短（`bfs01`のグリッド版） |
