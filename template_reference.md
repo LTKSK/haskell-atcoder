@@ -191,7 +191,7 @@ DPやパスカルの三角形など「式の中で自然にmodしたい」とき
 | `bfs graph start` | **重みなし（=1）**の最短距離。距離配列を返す |
 | `bfs01 next bnds v0s` | 辺の重みが **0 か 1** の最短路（両端キュー） |
 | `bfs01Grid grid s g` | 方向転換コスト1のグリッド最短（`bfs01`のグリッド版） |
-| `bfsGrid dist grid queue` | グリッドBFS（IOUArray使用。複数始点も可） |
+| `bfsGrid grid [start]` | 上下左右の4方向BFS。複数始点も可。壁 `#` と未到達は `-1`。2次元の距離配列を返す |
 | `dijkstra graph start` | **正の重み**の最短路（ヒープ使用） |
 
 > 迷うとき: 重みなし→`bfs`、0/1→`bfs01`、一般の正重み→`dijkstra`。

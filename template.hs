@@ -787,34 +787,36 @@ bfs01Grid grid start goal = minimum [dist ! (fst goal, snd goal, d) | d <- [U, D
           grid ! (nr, nc) /= '#'
       ]
 
--- dist <- newArray @IOUArray bnds ini
--- のようなdistを要求する
--- queueには予め開始地点を入れておこう。abc383_cに参考実装
-bfsGrid :: IOUArray (Int, Int) Int -> UArray (Int, Int) Char -> Seq.Seq (Int, Int) -> IO ()
-bfsGrid dist grid queue = case queue of
-  Seq.Empty -> return ()
-  (y, x) Seq.:<| rest -> do
-    let bnds = bounds grid
-    curDist <- readArray dist (y, x)
-    newQueue <-
-      foldM
-        ( \seq (dy, dx) -> do
-            let y' = y + dy
-                x' = x + dx
-            if inRange bnds (y', x')
-              then do
-                nextDist <- readArray dist (y', x')
-                if (nextDist == -1 && grid ! (y', x') /= '#')
-                  then do
-                    writeArray dist (y', x') (curDist + 1)
-                    return $ seq Seq.|> (y', x')
-                  else
-                    return seq
-              else return seq
-        )
-        rest
-        lrud
-    bfsGrid dist grid newQueue
+-- 上下左右の4方向。壁は '#'、未到達は -1。単一始点なら bfsGrid grid [start]
+bfsGrid :: UArray (Int, Int) Char -> [(Int, Int)] -> UArray (Int, Int) Int
+bfsGrid grid starts = runSTUArray $ do
+  dist <- newArray (bounds grid) (-1)
+  forM_ starts $ \start -> writeArray dist start 0
+
+  let go Seq.Empty = pure ()
+      go (cur Seq.:<| rest) = do
+        d <- readArray dist cur
+        queue <- foldM (step d) rest (neighbors cur)
+        go queue
+
+      step d queue next = do
+        v <- readArray dist next
+        if v /= -1
+          then pure queue
+          else do
+            writeArray dist next (d + 1)
+            pure (queue Seq.|> next)
+
+  go (Seq.fromList starts)
+  pure dist
+  where
+    neighbors (r, c) =
+      [ p
+        | (dr, dc) <- lrud,
+          let p = (r + dr, c + dc),
+          inRange (bounds grid) p,
+          grid ! p /= '#'
+      ]
 
 dijkstra ::
   -- 隣接リストのグラフ。buildWeightedGraphで作るような重み付き
