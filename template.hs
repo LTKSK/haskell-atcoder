@@ -691,7 +691,7 @@ dfs graph start = runST $ do
 
 -- 各遷移のコストは1。始点と neighbors が返す状態はすべて bnds 内に収める。
 bfsWith ::
-  Ix a =>
+  (Ix a) =>
   (a, a) -> -- 状態の範囲
   (a -> [a]) -> -- 次に移動できる状態
   [a] -> -- 始点（複数可）
@@ -1513,6 +1513,10 @@ printArray2D arr = do
 modulus :: Int
 modulus = 1_000_000_007
 
+-- 愚直解は？
+-- その計算量は？
+-- どの処理が重い？
+-- その処理を高速化、省略できないか？
 main :: IO ()
 main = do
   print ""
